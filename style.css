@@ -186,14 +186,27 @@ nav a:hover, .signature:hover { color: var(--accent); }
 
 .screen:is(:fullscreen, .is-expanded) {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   border: 0;
 }
 
 .screen.is-expanded { position: fixed; z-index: 3; inset: 0; }
 .viewer-expanded { overflow: hidden; }
-.screen:is(:fullscreen, .is-expanded) .picture,
-.screen:is(:fullscreen, .is-expanded) :is(canvas, img) { width: 100%; height: 100%; min-height: 0; }
+.screen:is(:fullscreen, .is-expanded) :is(.picture, .transport) { grid-area: 1 / 1; }
+.screen:is(:fullscreen, .is-expanded) .picture { min-height: 0; }
+.screen:is(:fullscreen, .is-expanded) .picture :is(canvas, img) {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+}
+.screen:is(:fullscreen, .is-expanded) .picture canvas { object-fit: fill; }
+.screen:is(:fullscreen, .is-expanded) .transport {
+  z-index: 1;
+  align-self: end;
+  background: rgb(14 14 14 / 82%);
+  padding-bottom: calc(.25rem + env(safe-area-inset-bottom, 0px));
+}
 .playback-message { color: var(--accent); margin-top: .5rem; }
 
 .caption {
