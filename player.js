@@ -1,5 +1,5 @@
-import { CueRenderer } from './renderer.js';
-import { setupFullscreen } from './fullscreen.js';
+import { CueRenderer } from './renderer.js?v=d48d49f';
+import { setupFullscreen } from './fullscreen.js?v=d48d49f';
 
 const canvas = document.querySelector('#animation');
 const poster = document.querySelector('#poster');
