@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+
+const scriptVersion = new URL(import.meta.url).search;
 const REFERENCE_WIDTH = 2560;
 const REFERENCE_HEIGHT = 480;
 const MAX_RENDER_DIMENSION = 1920;
@@ -90,6 +93,7 @@ export class CueRenderer {
 
   async link(name) {
     const url = new URL(`./shaders/${name}.frag`, import.meta.url);
+    url.search = scriptVersion;
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Could not load ${name} (${response.status})`);
     const text = await response.text();
