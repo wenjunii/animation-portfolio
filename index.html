@@ -39,8 +39,9 @@
         </div>
         <div class="transport" id="transport" hidden>
           <button class="play-toggle" id="play-toggle" type="button" disabled>Play</button>
-          <input id="seek" type="range" aria-label="Playback position" min="0" max="12" value="0" step="0.01" disabled>
-          <span id="clock" class="clock" aria-hidden="true">0:00 / 0:12</span>
+          <button class="stop-toggle" id="stop-toggle" type="button" disabled>Stop</button>
+          <input id="seek" type="range" aria-label="Playback position" aria-valuetext="0:00" min="0" max="60" value="0" step="0.01" disabled>
+          <span id="clock" class="clock" aria-hidden="true">0:00</span>
           <button class="fullscreen" id="fullscreen" type="button" aria-label="Expand player">
             <span aria-hidden="true"></span>
           </button>
@@ -103,8 +104,7 @@
     <section class="about" id="about" aria-labelledby="about-title">
       <h2 id="about-title">About the work</h2>
       <div>
-        <p>Procedural ink, pigment particles and glitter give the dream world its visual language. The browser runs the original shaders with each cue’s saved palette and timing.</p>
-        <p>The player preserves the full 16:3 composition of the three-projector show canvas.</p>
+        <p>Procedural ink, pigment particles and glitter give the dream world its visual language. Each cue can run continuously in the browser across the full 16:3 panorama.</p>
       </div>
     </section>
   </main>

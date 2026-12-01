@@ -19,7 +19,7 @@ uniform float uPatternRotation, uPatternFlow, uPatternShading, uPatternSeed;
 uniform vec4 uPatternColor, uPatternBackground;
 uniform float uGlitterEnabled, uGlitterAmount, uGlitterDensity, uGlitterSize;
 uniform float uGlitterSoftness, uGlitterBrightness, uGlitterSurface, uGlitterThreshold;
-uniform float uGlitterEdge, uGlitterSpread, uGlitterSpeed, uGlitterDirection;
+uniform float uGlitterEdge, uGlitterSpread, uGlitterTime, uGlitterSpeed, uGlitterDirection;
 uniform float uGlitterFlow, uGlitterJitter, uGlitterSeed, uGlitterShimmer;
 uniform float uGlitterTwinkleSpeed, uGlitterStars, uGlitterStarLength, uGlitterStarRotation;
 uniform float uGlitterGlow, uGlitterGlowRadius;
@@ -148,7 +148,7 @@ vec2 fieldVelocity(vec2 screen, float t, float seed) {
 vec3 glitterGrains(vec2 screen, float height, float seed) {
     // Fixed 16-pixel cells keep grain radius independent of density. Nine
     // neighbors support soft grains, star arms and halos across cell borders.
-    float gt=uTime*uGlitterSpeed;
+    float gt=uGlitterTime*uGlitterSpeed;
     float gs=seed+uGlitterSeed*.719+13.1;
     vec2 direction=vec2(cos(radians(uGlitterDirection)),sin(radians(uGlitterDirection)));
     vec2 coord=mix(screen,flow(screen,gt,gs),uGlitterFlow);

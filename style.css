@@ -163,6 +163,7 @@ nav a:hover, .signature:hover { color: var(--accent); }
 .transport button:hover { color: var(--accent); }
 .transport button:disabled { color: var(--muted); cursor: default; }
 .play-toggle { width: 3.25rem; padding-inline: 0; text-align: left; }
+.stop-toggle { min-width: 2.75rem; padding-inline: .3rem; }
 .clock { flex-shrink: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
 .transport input { flex: 1; min-width: 2rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .transport input:disabled { cursor: default; }
@@ -255,7 +256,6 @@ nav a:hover, .signature:hover { color: var(--accent); }
 }
 
 .about p { max-width: 38rem; }
-.about p + p { margin-top: .9rem; }
 
 .footer {
   display: flex;

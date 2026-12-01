@@ -178,6 +178,7 @@ export class CueRenderer {
     gl.bindTexture(gl.TEXTURE_2D, this.paperInput);
     gl.useProgram(flow.handle);
     bindUniform(gl, flow.locations.get('uTime'), cue.phase + seconds * cue.speed);
+    bindUniform(gl, flow.locations.get('uGlitterTime'), cue.phase + seconds * (cue.glitterRate ?? cue.speed));
     bindUniform(gl, flow.locations.get('uFieldTime'), cue.fieldPhase + seconds * cue.speed * cue.fieldSpeed);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
