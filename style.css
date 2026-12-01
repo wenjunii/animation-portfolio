@@ -99,7 +99,7 @@ nav a:hover, .signature:hover { color: var(--accent); }
 .intro .eyebrow span { padding-inline: .3em; }
 .intro-text { color: var(--muted); margin-block: 0 .15rem; }
 
-.viewer, .archive, .about { scroll-margin-top: 1.5rem; }
+.viewer, .archive, .project-media, .about { scroll-margin-top: 1.5rem; }
 .screen { background: var(--stage); border: 1px solid var(--rule); }
 
 .picture {
@@ -244,8 +244,8 @@ nav a:hover, .signature:hover { color: var(--accent); }
 .caption p, .about p { color: var(--muted); }
 
 .archive { padding-block: clamp(2.35rem, 5.5vw, 5rem); }
-.archive h2, .about h2 { font-size: clamp(1.7rem, 4vw, 2.9rem); line-height: 1.05; letter-spacing: -.06em; }
-.archive h2 { margin-bottom: 1.35rem; }
+.archive h2, .project-media h2, .about h2 { font-size: clamp(1.7rem, 4vw, 2.9rem); line-height: 1.05; letter-spacing: -.06em; }
+.archive h2, .project-media h2 { margin-bottom: 1.35rem; }
 
 .cue-grid {
   display: grid;
@@ -280,6 +280,53 @@ nav a:hover, .signature:hover { color: var(--accent); }
 .card-caption .eyebrow { font-size: .8125rem; }
 .cue-title { font-size: 1rem; font-weight: 650; }
 
+.project-media {
+  border-top: 1px solid var(--rule);
+  padding-block: clamp(1.8rem, 4vw, 3.75rem);
+}
+
+.media-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem clamp(1rem, 4vw, 3rem);
+}
+
+.media-group h3 { margin: 0 0 .8rem; font-size: 1rem; }
+.media-items { display: grid; gap: .85rem; }
+.media-empty { color: var(--muted); }
+.media-card { border: 1px solid var(--rule); background: #201e1d; }
+
+.media-card :is(img, iframe) {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--stage);
+}
+
+.media-card iframe {
+  min-height: 200px;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
+.media-card figcaption {
+  padding: .65rem .85rem;
+  color: var(--muted);
+  font-size: .9375rem;
+}
+
+.media-video-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .4rem 1rem;
+}
+
+.media-video-caption strong { color: var(--paper); }
+.media-video-caption p { font-size: .875rem; }
+.media-video-caption a { color: var(--accent); text-underline-offset: .2em; }
+
 .about {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -308,8 +355,9 @@ nav a:hover, .signature:hover { color: var(--accent); }
 }
 
 @media (max-width: 40rem) {
-  .masthead { min-height: 3.75rem; }
-  .intro, .about { grid-template-columns: 1fr; }
+  .masthead { min-height: 3.75rem; gap: .65rem; }
+  .masthead nav { gap: .75rem; }
+  .intro, .media-layout, .about { grid-template-columns: 1fr; }
   .intro h1 { font-size: clamp(2.8rem, 13vw, 5.2rem); }
   .intro-text { max-width: 26rem; }
   .picture { min-height: 7rem; }
