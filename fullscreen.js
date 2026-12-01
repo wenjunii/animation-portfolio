@@ -4,7 +4,7 @@ function clampOffset(value, limit) {
   return Math.max(-limit, Math.min(limit, value));
 }
 
-export function setupFullscreen(screen, canvas, button, redraw) {
+export function setupFullscreen(screen, canvas, button, redraw, isPlaying) {
   const outsideScreen = document.querySelectorAll('body > :not(main), main > :not(.viewer), .viewer > :not(.screen)');
   const pan = { x: 0, y: 0 };
   let idleTimer;
@@ -19,6 +19,7 @@ export function setupFullscreen(screen, canvas, button, redraw) {
     if (!isFullscreen()) return;
     clearTimeout(idleTimer);
     screen.classList.remove('controls-idle');
+    if (!isPlaying()) return;
     idleTimer = setTimeout(() => {
       const keyboardFocus = keyboardInput && screen.contains(document.activeElement);
       if (!pointer && !keyboardFocus) screen.classList.add('controls-idle');
@@ -132,5 +133,6 @@ export function setupFullscreen(screen, canvas, button, redraw) {
     else showControls();
   });
 
-  return { isFullscreen, pan };
+  button.disabled = false;
+  return { isFullscreen, pan, showControls };
 }
