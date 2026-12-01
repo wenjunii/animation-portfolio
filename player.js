@@ -1,4 +1,7 @@
-const video = document.querySelector('#animation');
+import { CueRenderer } from './renderer.js';
+
+const canvas = document.querySelector('#animation');
+const poster = document.querySelector('#poster');
 const viewer = document.querySelector('#viewer');
 const screen = document.querySelector('#screen');
 const transport = document.querySelector('#transport');
@@ -15,8 +18,20 @@ const nowSource = document.querySelector('#now-source');
 const nowDescription = document.querySelector('#now-description');
 const cueIndex = new Map([...document.querySelectorAll('[data-cue]')].map(cue => [cue.dataset.cue, cue]));
 const firstCue = cueIndex.get('09');
+const framesPerSecond = 30;
 
-let selectedCue = firstCue;
+let selectedCue;
+let renderer;
+let presets;
+let revision = 0;
+let ready = false;
+let loading = false;
+let playing = false;
+let duration = 0;
+let position = 0;
+let startedAt;
+let animation;
+let paintedFrame;
 
 function elapsed(seconds) {
   const total = Math.floor(seconds);
@@ -24,16 +39,13 @@ function elapsed(seconds) {
 }
 
 function updateTransport() {
-  const durationKnown = Number.isFinite(video.duration) && video.duration > 0;
-  const duration = durationKnown ? video.duration : Number(selectedCue.dataset.duration);
-  const position = video.readyState > 0 ? video.currentTime : 0;
-  const playing = !video.paused && !video.ended;
-
-  playToggle.textContent = playing ? 'Pause' : video.ended ? 'Replay' : 'Play';
-  playCover.hidden = playing || Boolean(video.error);
-  playCover.setAttribute('aria-label', video.ended ? 'Replay selected cue' : 'Play selected cue');
-  seek.disabled = !durationKnown;
-  seek.max = duration;
+  const ended = ready && position >= duration;
+  playToggle.disabled = !ready;
+  playToggle.textContent = playing ? 'Pause' : ended ? 'Replay' : 'Play';
+  playCover.hidden = !ready || playing;
+  playCover.setAttribute('aria-label', ended ? 'Replay selected cue' : 'Play selected cue');
+  seek.disabled = !ready;
+  seek.max = duration || 1;
   seek.value = position;
   seek.setAttribute('aria-valuetext', `${elapsed(position)} of ${elapsed(duration)}`);
   clock.textContent = `${elapsed(position)} / ${elapsed(duration)}`;
@@ -44,51 +56,113 @@ function showMessage(message = '') {
   playbackMessage.textContent = message;
 }
 
-function loadCue(cue) {
-  if (cue === selectedCue) return;
+function stopPlayback() {
+  cancelAnimationFrame(animation);
+  playing = false;
+  startedAt = undefined;
+}
 
-  selectedCue.removeAttribute('aria-current');
+function showStill(message) {
+  stopPlayback();
+  ready = false;
+  canvas.hidden = true;
+  poster.hidden = false;
+  showMessage(message);
+  updateTransport();
+}
+
+function loadPresets() {
+  if (!presets) {
+    presets = fetch(new URL('./shaders/cues.json', import.meta.url)).then(response => {
+      if (!response.ok) throw new Error(`Could not load cue settings (${response.status})`);
+      return response.json();
+    }).catch(error => {
+      presets = undefined;
+      throw error;
+    });
+  }
+  return presets;
+}
+
+async function loadCue(cue, force = false) {
+  if (!force && cue === selectedCue && (loading || ready)) return;
+  const selection = ++revision;
+  selectedCue?.removeAttribute('aria-current');
   selectedCue = cue;
   cue.setAttribute('aria-current', 'true');
 
-  const label = `Cue ${cue.dataset.cue}`;
+  const number = cue.dataset.cue;
+  const label = `Cue ${number}`;
   const title = cue.querySelector('.cue-title').textContent;
   nowCue.textContent = label;
   nowTitle.textContent = title;
   nowSource.textContent = cue.dataset.source;
   nowDescription.textContent = cue.dataset.description;
   announcement.textContent = `${label} · ${title} selected`;
+  poster.src = cue.querySelector('img').src;
+  poster.alt = `${title}, cue ${number}`;
+  canvas.setAttribute('aria-label', `${label} · ${title}`);
 
-  video.pause();
-  showMessage();
-  video.poster = cue.querySelector('img').src;
-  video.src = cue.href;
-  video.setAttribute('aria-label', `${label} · ${title}`);
-  video.load();
+  loading = true;
+  duration = 0;
+  position = 0;
+  showStill('Loading live shader…');
+  try {
+    renderer ??= new CueRenderer(canvas);
+    const currentRenderer = renderer;
+    const settings = (await loadPresets())[number];
+    const active = await currentRenderer.prepare(settings);
+    if (selection !== revision) return;
+
+    currentRenderer.select(active);
+    duration = settings.duration;
+    canvas.hidden = false;
+    poster.hidden = true;
+    currentRenderer.draw(0);
+    ready = true;
+    showMessage();
+  } catch (error) {
+    if (selection !== revision) return;
+    console.error(error);
+    showStill(renderer ? 'The live shader could not load. Select the cue to retry.' : 'Live playback requires WebGL 2.');
+  } finally {
+    if (selection === revision) {
+      loading = false;
+      updateTransport();
+    }
+  }
+}
+
+function tick(timestamp) {
+  startedAt ??= timestamp - position * 1000;
+  position = Math.min(duration, (timestamp - startedAt) / 1000);
+  const frame = Math.min(Math.floor(position * framesPerSecond), Math.ceil(duration * framesPerSecond) - 1);
+  if (frame !== paintedFrame) {
+    renderer.draw(frame / framesPerSecond);
+    paintedFrame = frame;
+  }
+  if (position < duration) animation = requestAnimationFrame(tick);
+  else stopPlayback();
   updateTransport();
 }
 
-async function togglePlayback(moveFocus = false) {
-  if (!video.paused && !video.ended) {
-    video.pause();
-    return;
-  }
-
-  showMessage();
-  if (video.error) video.load();
-  if (video.ended) video.currentTime = 0;
-  try {
-    await video.play();
+function togglePlayback(moveFocus = false) {
+  if (!ready) return;
+  if (playing) {
+    stopPlayback();
+  } else {
+    if (position >= duration) position = 0;
+    playing = true;
+    paintedFrame = undefined;
+    animation = requestAnimationFrame(tick);
     if (moveFocus) playToggle.focus({ preventScroll: true });
-  } catch (error) {
-    if (error.name !== 'AbortError') showMessage('Playback is unavailable. Press Play to try again.');
   }
+  updateTransport();
 }
 
 function loadFromAddress() {
   const match = /^#cue-(\d{2})$/.exec(location.hash);
-  if (match) loadCue(cueIndex.get(match[1]) ?? firstCue);
-  if (!location.hash) loadCue(firstCue);
+  if (match || !selectedCue || !location.hash) loadCue(cueIndex.get(match?.[1]) ?? firstCue);
 }
 
 for (const [number, cue] of cueIndex) {
@@ -99,27 +173,41 @@ for (const [number, cue] of cueIndex) {
     if (location.hash !== hash) history.pushState(null, '', hash);
     loadCue(cue);
     viewer.scrollIntoView({ block: 'start' });
-    if (!event.detail) playToggle.focus({ preventScroll: true });
+    if (!event.detail) fullscreen.focus({ preventScroll: true });
   });
 }
-
-for (const event of ['loadedmetadata', 'durationchange', 'timeupdate', 'play', 'pause', 'ended', 'emptied']) {
-  video.addEventListener(event, updateTransport);
-}
-video.addEventListener('error', () => {
-  showMessage('The video could not load. Press Play to retry.');
-  updateTransport();
-});
 
 playCover.addEventListener('click', () => togglePlayback(true));
 playToggle.addEventListener('click', () => togglePlayback());
 seek.addEventListener('input', () => {
-  video.currentTime = seek.valueAsNumber;
+  if (!ready) return;
+  position = seek.valueAsNumber;
+  startedAt = undefined;
+  paintedFrame = undefined;
+  renderer.draw(Math.min(position, duration - 1 / framesPerSecond));
   updateTransport();
 });
 
-const screenFullscreen = document.fullscreenEnabled && typeof screen.requestFullscreen === 'function';
-const videoFullscreen = typeof video.webkitEnterFullscreen === 'function';
+new ResizeObserver(() => {
+  if (ready && !playing) renderer.draw(Math.min(position, duration - 1 / framesPerSecond));
+}).observe(canvas.parentElement);
+
+canvas.addEventListener('webglcontextlost', event => {
+  event.preventDefault();
+  revision++;
+  renderer = undefined;
+  loading = false;
+  showStill('The browser paused live rendering.');
+});
+canvas.addEventListener('webglcontextrestored', () => loadCue(selectedCue, true));
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && playing) {
+    stopPlayback();
+    updateTransport();
+  }
+});
+
 const outsideScreen = document.querySelectorAll('body > :not(main), main > :not(.viewer), .viewer > :not(.screen)');
 
 function updateExpandButton() {
@@ -152,12 +240,8 @@ fullscreen.addEventListener('click', async () => {
       await document.exitFullscreen();
       return;
     }
-    if (screenFullscreen) {
+    if (document.fullscreenEnabled && screen.requestFullscreen) {
       await screen.requestFullscreen();
-      return;
-    }
-    if (videoFullscreen) {
-      video.webkitEnterFullscreen();
       return;
     }
   } catch {
@@ -171,7 +255,5 @@ document.addEventListener('keydown', event => {
 });
 
 window.addEventListener('hashchange', loadFromAddress);
-video.controls = false;
 transport.hidden = false;
 loadFromAddress();
-updateTransport();

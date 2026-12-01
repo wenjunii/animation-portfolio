@@ -1,0 +1,376 @@
+// TD ImageFX Library, Copyright (c) 2026 Wenjun II. MIT License (see LICENSE).
+layout(location = 0) out vec4 fragColor;
+uniform float uMix, uBackground, uTime, uSeed;
+uniform vec2 uCenter;
+uniform float uScale, uRotation, uCoverage, uSpread, uStretch;
+uniform float uLiquidEnabled, uFlowAmount, uFlowSpeed, uDirection, uDrift;
+uniform float uSwirl, uTurbulence, uWander, uMarbling, uFilaments;
+uniform float uInkAmount, uWashAmount, uBleed, uEdge, uGranulation, uDryBrush;
+uniform float uParticlesEnabled, uParticleAmount, uParticleDensity, uParticleSize;
+uniform float uParticleSoftness, uParticleSpeed, uParticleJitter, uParticleFlow;
+uniform float uParticleSpread, uParticleTrail, uPaperTexture, uPaperGrain, uVignette;
+uniform float uParticleFieldEnabled, uParticleColumns, uParticleShape, uParticleDepth;
+uniform float uFieldDensity, uFieldSize, uFieldTime;
+uniform vec4 uInkColor, uWashColor, uParticleColor, uPaperColor;
+uniform float uPatternEnabled, uPatternAmount, uPatternMode, uPatternSurface;
+uniform float uPatternDensity, uPatternSize, uPatternSoftness, uPatternStretch;
+uniform float uPatternStagger, uPatternWarp, uPatternFoldScale, uPatternSpeed;
+uniform float uPatternRotation, uPatternFlow, uPatternShading, uPatternSeed;
+uniform vec4 uPatternColor, uPatternBackground;
+uniform float uGlitterEnabled, uGlitterAmount, uGlitterDensity, uGlitterSize;
+uniform float uGlitterSoftness, uGlitterBrightness, uGlitterSurface, uGlitterThreshold;
+uniform float uGlitterEdge, uGlitterSpread, uGlitterSpeed, uGlitterDirection;
+uniform float uGlitterFlow, uGlitterJitter, uGlitterSeed, uGlitterShimmer;
+uniform float uGlitterTwinkleSpeed, uGlitterStars, uGlitterStarLength, uGlitterStarRotation;
+uniform float uGlitterGlow, uGlitterGlowRadius;
+uniform vec4 uGlitterColor;
+uniform float uStaticEnabled, uStaticAmount, uStaticDensity, uStaticSize;
+uniform float uStaticSoftness, uStaticBrightness, uStaticSurface, uStaticThreshold;
+uniform float uStaticEdge, uStaticSpread, uStaticSeed, uStaticStars;
+uniform float uStaticStarLength, uStaticStarRotation, uStaticGlow, uStaticGlowRadius;
+uniform float uStaticShimmer, uStaticTwinkleSpeed, uStaticShimmerContrast;
+uniform float uStaticShimmerFloor, uStaticShimmerRandom;
+uniform vec4 uStaticColor;
+
+float hash21(vec2 p) {
+    vec3 q = fract(vec3(p.xyx) * .1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+float noise2(vec2 p) {
+    vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+    return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),
+               mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);
+}
+mat2 rot(float a) { float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
+float fbm(vec2 p) {
+    float v=0., a=.53;
+    for(int i=0;i<4;i++) { v+=a*noise2(p); p=rot(.53)*p*2.07+17.1; a*=.47; }
+    return v;
+}
+vec2 flow(vec2 p, float t, float seed) {
+    vec2 q=p;
+    // Smoothly wandering vortex centers: a bounded inverse coordinate map.
+    // No per-frame random reseeding, no feedback accumulation, no singularities.
+    for(int i=0;i<3;i++) {
+        float k=float(i), phase=seed*.13+k*2.094;
+        vec2 c=.72*vec2(cos(phase+t*.31),sin(phase*1.7+t*.27));
+        c+=uWander*.34*vec2(sin(t*.49+k),cos(t*.37-k));
+        vec2 d=q-c;
+        float turn=uSwirl*uFlowAmount*(i==1 ? -1. : 1.)*2.1*exp(-dot(d,d)*1.2);
+        q=c+rot(turn)*d;
+    }
+    vec2 n=vec2(fbm(q*2.3+seed+t*.11),fbm(q*2.3-seed-t*.09+31.7))-.5;
+    q+=n*uTurbulence*uFlowAmount;
+    return q;
+}
+// Straight-color over, stored internally as premultiplied RGBA.
+vec4 overInk(vec4 base, vec4 ink, float amount) {
+    float a=clamp(ink.a*amount,0.,1.);
+    return vec4(ink.rgb*a + base.rgb*(1.-a), a+base.a*(1.-a));
+}
+float grains(vec2 p, float t, float seed) {
+    // Fixed grid spacing makes radius and density independent controls.
+    vec2 g=p*135.0 + t*vec2(2.2,-1.3);
+    vec2 cell=floor(g), f=fract(g);
+    float dots=0.;
+    if(uParticleDensity<=0.) return 0.;
+    float radius=uParticleSize/16.0;
+    for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) {
+        vec2 offset=vec2(x,y), id=cell+offset;
+        float h=hash21(id+seed), h2=hash21(id+seed+37.2);
+        vec2 center=.5+.32*vec2(sin(h*6.283+t),cos(h2*6.283+t*.73))*uParticleJitter;
+        vec2 d=rot(.7)*(f-offset-center);
+        d.x/=1.+uParticleTrail;
+        float r=radius*mix(.35,1.,h2);
+        float aa=max(fwidth(length(d)),.008);
+        float dotMask=1.-smoothstep(max(0.,r*(1.-uParticleSoftness)-aa),r+aa,length(d));
+        dots=max(dots,dotMask*step(h,clamp(uParticleDensity,0.,1.)));
+    }
+    return dots;
+}
+// A screen-space particle treatment of the EXISTING foreground. It never
+// feeds coordinates/time back into flow(), currents, radial phases or glitter.
+// The stationary point lattice reveals the original moving pattern through it.
+vec2 fieldVelocity(vec2 screen, float t, float seed);
+vec2 fieldGrains(vec2 screen, float seed) {
+    float aspect=uTD2DInfos[0].res.z/max(uTD2DInfos[0].res.w,1.);
+    vec2 g=screen*clamp(floor(uParticleColumns+.5),8.,500.)/max(aspect,.001);
+    vec2 cell=floor(g), f=fract(g);
+    vec2 dots=vec2(0.);
+    if(uFieldDensity<=0.) return dots;
+    float radius=mix(.035,.43,pow(clamp((uFieldSize-.3)/7.7,0.,1.),.62));
+    float aa=clamp(max(length(dFdx(g)),length(dFdy(g)))*.65,.008,.28);
+    for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) {
+        vec2 offset=vec2(x,y), id=cell+offset;
+        float h=hash21(id+seed), h2=hash21(id+seed+37.2);
+        vec2 center=.5+.256*vec2(sin(h*6.283),cos(h2*6.283));
+        if(uFieldTime!=0.) {
+            // Move each seed's CENTER, never distort its local point metric.
+            // Bounded flow-aligned wandering keeps round/square/spark shapes
+            // intact and a complete 3x3 neighbor search at every resolution.
+            vec2 world=(id+center)*aspect/clamp(floor(uParticleColumns+.5),8.,500.);
+            vec2 velocity=fieldVelocity(world,uFieldTime*.08,seed);
+            vec2 across=vec2(-velocity.y,velocity.x);
+            float phase=h*6.2831853, travel=uFieldTime*1.2;
+            center+=.18*((sin(travel+phase)-sin(phase))*velocity
+                       +.35*(cos(travel*.73+phase)-cos(phase))*across);
+        }
+        vec2 d=f-offset-center;
+        float r=radius*mix(1.,mix(.55,1.,h2),uParticleDepth);
+        float metric=length(d);
+        if(uParticleShape>.5 && uParticleShape<1.5) metric=max(abs(d.x),abs(d.y));
+        if(uParticleShape>1.5) metric=min(length(d*vec2(1.,3.)),length(d*vec2(3.,1.)));
+        float point=(1.-smoothstep(max(0.,r*.8-aa),r+aa,metric))*step(h,uFieldDensity);
+        float light=mix(1.,.42+.78*h2,uParticleDepth);
+        dots+=vec2(point,point*light)*(1.-dots.x);
+    }
+    return dots;
+}
+vec2 movingFieldGrains(vec2 screen, float seed) {
+    return fieldGrains(screen,seed);
+}
+vec2 dreamFieldVelocity(vec2 p, float t, float seed) {
+    vec2 drift=vec2(cos(radians(uDirection)),sin(radians(uDirection)));
+    vec2 curl=vec2(-sin(p.y*2.3+t*.19+seed),cos(p.x*2.1-t*.17+seed));
+    vec2 v=drift*(.35+uDrift)+curl*(.2+uSwirl*.35);
+    v+=uTurbulence*.3*vec2(sin(p.y*9.+t),cos(p.x*8.-t*.7));
+    return v/max(length(v),.08);
+}
+vec2 fieldVelocity(vec2 screen, float t, float seed) {
+    vec2 p=rot(radians(uRotation))*(screen-uCenter)*uScale*2.;
+    p.x/=max(uStretch,.25);
+    vec2 v=dreamFieldVelocity(p,t,seed);
+    v.x*=max(uStretch,.25);
+    v=rot(-radians(uRotation))*v;
+    return v/max(length(v),.08);
+}
+vec3 glitterGrains(vec2 screen, float height, float seed) {
+    // Fixed 16-pixel cells keep grain radius independent of density. Nine
+    // neighbors support soft grains, star arms and halos across cell borders.
+    float gt=uTime*uGlitterSpeed;
+    float gs=seed+uGlitterSeed*.719+13.1;
+    vec2 direction=vec2(cos(radians(uGlitterDirection)),sin(radians(uGlitterDirection)));
+    vec2 coord=mix(screen,flow(screen,gt,gs),uGlitterFlow);
+    vec2 g=(coord*height+direction*gt*8.)/16.;
+    vec2 cell=floor(g), f=fract(g);
+    float aa=max(length(fwidth(g))*.55,.008);
+    vec3 lights=vec3(0.);
+    if(uGlitterDensity<=0.) return lights;
+    for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) {
+        vec2 id=cell+vec2(x,y);
+        float h=hash21(id+gs), h2=hash21(id+gs+37.2);
+        float alive=step(h,clamp(uGlitterDensity,0.,1.));
+        vec2 center=.5+.32*vec2(sin(h*6.283+gt),cos(h2*6.283+gt*.73))*uGlitterJitter;
+        vec2 d=f-vec2(x,y)-center;
+        float distance=length(d), radius=uGlitterSize/16.*mix(.45,1.,h2);
+        float grain=1.-smoothstep(max(0.,radius*(1.-uGlitterSoftness)-aa),radius+aa,distance);
+        float pulse=.5+.5*sin(uTime*uGlitterTwinkleSpeed*6.2831853+h2*31.4159265);
+        float shimmer=mix(1.,.12+.88*pow(pulse,4.),uGlitterShimmer);
+        vec2 starCoord=rot(radians(uGlitterStarRotation))*d;
+        float arm=min(radius*uGlitterStarLength,.7);
+        float thickness=max(radius*.16,aa);
+        float star=(1.-smoothstep(thickness,thickness+aa,abs(starCoord.x)))
+                   *(1.-smoothstep(arm*.2,arm+aa,abs(starCoord.y)));
+        star+=(1.-smoothstep(thickness,thickness+aa,abs(starCoord.y)))
+              *(1.-smoothstep(arm*.2,arm+aa,abs(starCoord.x)));
+        star*=uGlitterStars*step(hash21(id+gs+83.4),.18);
+        float haloRadius=max(radius*uGlitterGlowRadius,.008);
+        float halo=exp(-dot(d,d)/(haloRadius*haloRadius))
+                   *(1.-smoothstep(.65,.9,distance))*uGlitterGlow;
+        lights=max(lights,vec3(grain,star,halo)*alive*shimmer);
+    }
+    return lights;
+}
+// An ordered staggered lattice on a smoothly folded sheet, not random noise.
+// Inverse mapping bends whole rows together. Derivative antialiasing keeps the
+// small dots stable as density, aspect ratio and output resolution change.
+vec2 flowingDots(vec2 coord, float pt, float seed) {
+    vec2 z=rot(radians(uPatternRotation))*coord;
+    float phase=seed*.037+uPatternSeed*.173;
+    vec2 wave=z*uPatternFoldScale;
+    float fold=sin(wave.y+sin(wave.x*.73+phase)+pt*.43+phase);
+    float crossFold=sin(wave.x*.81+sin(wave.y*.67-phase)-pt*.37);
+    z+=vec2(fold,crossFold)*uPatternWarp*.24;
+    z+=pt*vec2(.035,-.023);
+    float light=.5+.5*sin(wave.y*.8-wave.x*.35+fold*.9+phase+pt*.21);
+    float shade=mix(1.,.12+.88*pow(light,.8),uPatternShading);
+    float radius=uPatternSize*mix(1.,.58+.42*light,uPatternShading);
+    vec2 g=z*uPatternDensity*.5;
+    float aa=max(length(fwidth(g))*.35,.003);
+    float dots=0.;
+    // Nearest periodic column on each adjacent row: fixed three-sample cost,
+    // including full-cell row offsets, without missing boundary dots.
+    for(int y=-1;y<=1;y++) {
+        float row=floor(g.y)+float(y);
+        float shift=mod(row,2.)*uPatternStagger;
+        vec2 d=vec2((fract(g.x-shift)-.5)/uPatternStretch,g.y-row-.5);
+        float edge=length(d);
+        dots=max(dots,1.-smoothstep(max(0.,radius*(1.-uPatternSoftness)-aa),radius+aa,edge));
+    }
+    // Fade unresolved lattice frequencies instead of generating hard moire.
+    dots=mix(dots,clamp(3.14159265*radius*radius*uPatternStretch,0.,1.),
+             smoothstep(.55,1.4,max(length(dFdx(g)),length(dFdy(g)))));
+    return vec2(dots,shade);
+}
+// Paper-aligned fine mineral grains, inspired by the Calligraphic Shadow
+// texture. Centers never move. Optional Calligraphic-style shimmer changes
+// brightness only; the ink mask can move independently beneath the grains.
+vec3 staticGlitterGrains(vec2 screen, float height, float seed) {
+    vec2 g=screen*height/6.;
+    vec2 cell=floor(g), f=fract(g);
+    float gs=seed+uStaticSeed*.719+91.3;
+    float aa=max(length(fwidth(g))*.55,.008);
+    vec3 lights=vec3(0.);
+    if(uStaticDensity<=0.) return lights;
+    for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) {
+        vec2 id=cell+vec2(x,y);
+        float h=hash21(id+gs), h2=hash21(id+gs+37.2);
+        vec2 center=.18+.64*vec2(hash21(id+gs+11.),hash21(id+gs+23.));
+        vec2 d=f-vec2(x,y)-center;
+        float radius=uStaticSize/6.*mix(.4,1.,h2), distance=length(d);
+        float grain=1.-smoothstep(max(0.,radius*(1.-uStaticSoftness)-aa),radius+aa,distance);
+        vec2 starCoord=rot(radians(uStaticStarRotation))*d;
+        float arm=min(radius*uStaticStarLength,.8), thickness=max(radius*.16,aa);
+        float star=(1.-smoothstep(thickness,thickness+aa,abs(starCoord.x)))
+                   *(1.-smoothstep(arm*.2,arm+aa,abs(starCoord.y)));
+        star+=(1.-smoothstep(thickness,thickness+aa,abs(starCoord.y)))
+              *(1.-smoothstep(arm*.2,arm+aa,abs(starCoord.x)));
+        star*=uStaticStars*step(hash21(id+gs+83.4),.12);
+        float haloRadius=max(radius*uStaticGlowRadius,.008);
+        float halo=exp(-dot(d,d)/(haloRadius*haloRadius))
+                   *(1.-smoothstep(.65,.9,distance))*uStaticGlow;
+        float pulse=.5+.5*sin(uTime*uStaticTwinkleSpeed*6.2831853
+                              +h2*31.4159265*uStaticShimmerRandom);
+        float twinkle=uStaticShimmerFloor+(1.6-uStaticShimmerFloor)
+                      *pow(pulse,uStaticShimmerContrast);
+        float shimmer=mix(1.,twinkle,uStaticShimmer);
+        lights=max(lights,vec3(grain,star,halo)*step(h,clamp(uStaticDensity,0.,1.))*shimmer);
+    }
+    return lights;
+}
+void main() {
+    vec2 uv=vUV.st;
+    vec4 source=texture(sTD2DInputs[0],uv);
+    if(uMix<=0.) { fragColor=TDOutputSwizzle(source); return; }
+    float aspect=uTD2DInfos[0].res.z/max(uTD2DInfos[0].res.w,1.);
+    vec2 screen=(uv-.5)*vec2(aspect,1.);
+    vec2 p=rot(radians(uRotation))*(screen-uCenter)*uScale*2.;
+    p.x/=max(uStretch,.25);
+    float seed=uSeed*.719+7.31;
+    float t=uTime*uFlowSpeed;
+    vec2 direction=vec2(cos(radians(uDirection)),sin(radians(uDirection)));
+    vec2 moving=p-direction*t*uDrift*.15;
+    moving+=uWander*.18*vec2(sin(t*.53+seed),cos(t*.39+seed));
+    vec2 q=flow(moving,t,seed);
+    float n=fbm(q*2.15+seed);
+    float fine=fbm(q*11.3+seed);
+    float bands=.5+.5*sin((q.x*.74+q.y*.56+n*2.6)*uFilaments);
+    float signal=mix(n,.48*n+.52*bands,uMarbling);
+    // A soft envelope preserves the breathing room of the ink-wash series.
+    float envelope=exp(-dot(p*vec2(.72,1.),p*vec2(.72,1.))/(uSpread*uSpread*3.));
+    float threshold=mix(.88,.08,uCoverage);
+    float edgeNoise=(fine-.5)*(.05+.14*uBleed);
+    float width=.018+.18*uBleed;
+    float field=signal*envelope+edgeNoise;
+    float wet=smoothstep(threshold-width,threshold+width,field)*step(.0001,uCoverage);
+    float wash=smoothstep(threshold-width*2.5-.09,threshold+.1,field)*step(.0001,uCoverage);
+    float pool=exp(-abs(field-threshold)/(width*.28+.006))*wash;
+    vec2 pixel=uv*uTD2DInfos[0].res.zw;
+    float speck=hash21(floor(pixel)+seed);
+    float fibers=noise2(q*vec2(480.,36.)+seed);
+    float broken=mix(1.,smoothstep(.23,.8,fibers),uDryBrush);
+    float granule=mix(1.,.4+.6*speck,uGranulation);
+    float ink=clamp(wet*(.6+.4*signal)+pool*uEdge*.65,0.,1.)*broken*granule;
+    float paperNoise=fbm(screen*40.*uPaperGrain+19.7);
+    float paperFiber=noise2(screen*vec2(700.,180.)*uPaperGrain);
+    float paperTone=1.+uPaperTexture*((paperNoise-.5)*.16+(paperFiber-.5)*.12);
+    float rim=smoothstep(.2,.72,length((uv-.5)*vec2(1.,1.2)));
+    vec3 paper=clamp(uPaperColor.rgb*paperTone*(1.-uVignette*rim*.3),0.,1.);
+    vec4 result=vec4(paper*uPaperColor.a,uPaperColor.a);
+    if(uBackground>.5 && uBackground<1.5) result=vec4(source.rgb*source.a,source.a);
+    if(uBackground>1.5) result=vec4(0.);
+    vec4 fieldBackground=result;
+    if(uParticleFieldEnabled>.5) result=vec4(0.);
+    if(uLiquidEnabled>.5) {
+        result=overInk(result,uWashColor,wash*uWashAmount*.64);
+        result=overInk(result,uInkColor,ink*uInkAmount);
+    }
+    float particleSurface=0.;
+    if(uParticlesEnabled>.5 && uParticleAmount>0.) {
+        // Particle clock is independent; zero freezes grains even while ink moves.
+        float pt=uTime*uParticleSpeed;
+        vec2 pq=mix(p,flow(p,pt,seed),uParticleFlow);
+        float particleMask=mix(wash,envelope,uParticleSpread);
+        float dots=grains(pq,pt,seed);
+        particleSurface=dots*particleMask*uParticleAmount*uParticleColor.a;
+        result=overInk(result,uParticleColor,dots*particleMask*uParticleAmount);
+    }
+    // Dot pattern layer (after module lighting, before both glitter layers).
+    float patternSurface=0.;
+    if(uPatternEnabled>.5 && uPatternAmount>0.) {
+        float patternTime=uTime*uPatternSpeed;
+        vec2 patternCoord=mix(p,flow(p,patternTime,seed),uPatternFlow);
+        vec2 dots=flowingDots(patternCoord,patternTime,seed);
+        float inkSurface=uLiquidEnabled>.5 ? ink*uInkAmount*uInkColor.a : 0.;
+        float washSurface=uLiquidEnabled>.5 ? wash*uWashAmount*uWashColor.a*.64 : 0.;
+        float carrier=1.;
+        if(uPatternSurface>.5 && uPatternSurface<1.5) carrier=inkSurface;
+        else if(uPatternSurface<2.5 && uPatternSurface>1.5) carrier=washSurface;
+        else if(uPatternSurface<3.5 && uPatternSurface>2.5) carrier=particleSurface;
+        else if(uPatternSurface>3.5) carrier=max(max(inkSurface,washSurface),particleSurface);
+        vec4 patternBase=result;
+        if(uPatternMode>.5) {
+            patternBase=vec4(uPatternBackground.rgb*uPatternBackground.a,uPatternBackground.a);
+            if(uParticleFieldEnabled>.5) {
+                fieldBackground=mix(fieldBackground,patternBase,uPatternAmount);
+                patternBase=vec4(0.);
+            }
+        }
+        vec4 patterned=overInk(patternBase,vec4(uPatternColor.rgb*dots.y,uPatternColor.a),dots.x*carrier);
+        result=mix(result,patterned,uPatternAmount);
+        patternSurface=dots.x*carrier*uPatternColor.a*uPatternAmount;
+    }
+    if(uGlitterEnabled>.5 && uGlitterAmount>0. && uGlitterBrightness>0.) {
+        float inkSurface=uLiquidEnabled>.5 ? ink*uInkAmount*uInkColor.a : 0.;
+        float washSurface=uLiquidEnabled>.5 ? wash*uWashAmount*uWashColor.a*.64 : 0.;
+        float carrier=max(max(max(inkSurface,washSurface),particleSurface),patternSurface);
+        if(uGlitterSurface<.5) carrier=inkSurface;
+        else if(uGlitterSurface<1.5) carrier=washSurface;
+        else if(uGlitterSurface<2.5) carrier=particleSurface;
+        else if(uGlitterSurface>3.5) carrier=patternSurface;
+        carrier=mix(carrier,envelope,uGlitterSpread);
+        float surface=smoothstep(uGlitterThreshold-uGlitterEdge,
+                                 uGlitterThreshold+uGlitterEdge,carrier)*step(.00001,carrier);
+        vec3 lights=glitterGrains(screen,uTD2DInfos[0].res.w,seed);
+        float strength=surface*(lights.x+lights.y*.6+lights.z*.2)*uGlitterAmount;
+        vec4 highlight=vec4(uGlitterColor.rgb*uGlitterBrightness,uGlitterColor.a);
+        result=overInk(result,highlight,strength);
+    }
+    if(uStaticEnabled>.5 && uStaticAmount>0. && uStaticBrightness>0.) {
+        float inkSurface=uLiquidEnabled>.5 ? ink*uInkAmount*uInkColor.a : 0.;
+        float washSurface=uLiquidEnabled>.5 ? wash*uWashAmount*uWashColor.a*.64 : 0.;
+        float carrier=max(max(max(inkSurface,washSurface),particleSurface),patternSurface);
+        if(uStaticSurface<.5) carrier=inkSurface;
+        else if(uStaticSurface<1.5) carrier=washSurface;
+        else if(uStaticSurface<2.5) carrier=particleSurface;
+        else if(uStaticSurface>3.5) carrier=patternSurface;
+        carrier=mix(carrier,envelope,uStaticSpread);
+        float surface=smoothstep(uStaticThreshold-uStaticEdge,
+                                 uStaticThreshold+uStaticEdge,carrier)*step(.00001,carrier);
+        vec3 lights=staticGlitterGrains(screen,uTD2DInfos[0].res.w,seed);
+        result=overInk(result,vec4(uStaticColor.rgb*uStaticBrightness,uStaticColor.a),
+                       surface*(lights.x+lights.y*.6+lights.z*.2)*uStaticAmount);
+    }
+    // Convert the completed foreground, including wisps, glow and glitter.
+    // Off takes the untouched legacy path, including its palette/background.
+    if(uParticleFieldEnabled>.5) {
+        vec2 points=movingFieldGrains(screen,seed);
+        result*=vec4(vec3(points.y),points.x);
+        result+=fieldBackground*(1.-result.a);
+    }
+    // Public TOP contract uses straight alpha; transparent background is usable
+    // with an Over TOP and never carries hidden paper RGB at alpha zero.
+    result.rgb=result.a>1e-6 ? result.rgb/result.a : vec3(0.);
+    fragColor=TDOutputSwizzle(mix(source,result,clamp(uMix,0.,1.)));
+}

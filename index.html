@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore seven panoramic projection cues from Rabbit God, created in TouchDesigner with GLSL.">
+  <meta name="description" content="Explore seven panoramic Rabbit God projection cues rendered live from TouchDesigner GLSL.">
   <meta name="theme-color" content="#171717">
   <title>Rabbit God — Projection Design by Wenjun II</title>
   <link rel="stylesheet" href="./style.css">
-  <script src="./player.js" defer></script>
+  <script type="module" src="./player.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to the portfolio</a>
@@ -25,22 +25,20 @@
         <p class="eyebrow">Projection design <span aria-hidden="true">/</span> 2026</p>
         <h1>Rabbit God</h1>
       </div>
-      <p class="intro-text">Seven panoramic animations for the stage, created in TouchDesigner with GLSL.</p>
+      <p class="intro-text">Seven panoramic stage cues, rendered live from TouchDesigner GLSL.</p>
     </div>
 
     <figure class="viewer" id="viewer" aria-labelledby="now-title">
       <div class="screen" id="screen">
         <div class="picture">
-          <video id="animation" controls playsinline preload="metadata" width="2560" height="480"
-                 src="./media/cue-09.mp4" poster="./media/cue-09.webp" aria-label="Cue 09 · Into the Dream">
-            <a href="./media/cue-09.mp4">Play cue 09</a>
-          </video>
+          <img id="poster" src="./media/cue-09.webp" width="2560" height="480" alt="Into the Dream, cue 09">
+          <canvas id="animation" width="2560" height="480" role="img" aria-label="Cue 09 · Into the Dream" hidden></canvas>
           <button class="play-cover" id="play-cover" type="button" aria-label="Play selected cue" hidden>
             <span class="play-symbol" aria-hidden="true"></span>
           </button>
         </div>
         <div class="transport" id="transport" hidden>
-          <button class="play-toggle" id="play-toggle" type="button">Play</button>
+          <button class="play-toggle" id="play-toggle" type="button" disabled>Play</button>
           <input id="seek" type="range" aria-label="Playback position" min="0" max="12" value="0" step="0.01" disabled>
           <span id="clock" class="clock" aria-hidden="true">0:00 / 0:12</span>
           <button class="fullscreen" id="fullscreen" type="button" aria-label="Expand player">
@@ -49,6 +47,7 @@
         </div>
       </div>
       <p id="playback-message" class="playback-message" role="status" hidden></p>
+      <noscript><p class="playback-message">Enable JavaScript to play the live GLSL cues.</p></noscript>
       <figcaption class="caption">
         <div class="cue-label">
           <span class="eyebrow" id="now-cue">Cue 09</span>
@@ -63,37 +62,37 @@
     <section class="archive" id="cues" aria-labelledby="cues-title">
       <h2 id="cues-title">Cue index</h2>
       <ul class="cue-grid">
-        <li><a class="cue" href="./media/cue-09.mp4" data-cue="09" data-source="2a-2-new (glitter)" data-duration="12"
+        <li><a class="cue" href="#cue-09" data-cue="09" data-source="2a-2-new (glitter)"
                data-description="Glitter and drifting ink mark the entrance to the dream world." aria-current="true">
           <img src="./media/cue-09.webp" alt="" width="2560" height="480">
           <span class="card-caption"><span class="eyebrow">Cue 09</span><span class="cue-title">Into the Dream</span></span>
         </a></li>
-        <li><a class="cue" href="./media/cue-10.mp4" data-cue="10" data-source="2b-1 (glitter)" data-duration="12"
+        <li><a class="cue" href="#cue-10" data-cue="10" data-source="2b-1 (glitter)"
                data-description="The dream continues as Hongyi and Tianbao draw closer.">
           <img src="./media/cue-10.webp" alt="" width="2560" height="480" loading="lazy">
           <span class="card-caption"><span class="eyebrow">Cue 10</span><span class="cue-title">Approach</span></span>
         </a></li>
-        <li><a class="cue" href="./media/cue-32.mp4" data-cue="32" data-source="3f" data-duration="12"
+        <li><a class="cue" href="#cue-32" data-cue="32" data-source="3f"
                data-description="Calligraphic shadows accompany Tianbao’s solo.">
           <img src="./media/cue-32.webp" alt="" width="2560" height="480" loading="lazy">
           <span class="card-caption"><span class="eyebrow">Cue 32</span><span class="cue-title">Longing</span></span>
         </a></li>
-        <li><a class="cue" href="./media/cue-49.mp4" data-cue="49" data-source="5f (inverted)" data-duration="10"
+        <li><a class="cue" href="#cue-49" data-cue="49" data-source="5f (inverted)"
                data-description="An inverted palette recasts the dream world.">
           <img src="./media/cue-49.webp" alt="" width="2560" height="480" loading="lazy">
           <span class="card-caption"><span class="eyebrow">Cue 49</span><span class="cue-title">Inverted Dream</span></span>
         </a></li>
-        <li><a class="cue" href="./media/cue-50.mp4" data-cue="50" data-source="5f copy" data-duration="10"
+        <li><a class="cue" href="#cue-50" data-cue="50" data-source="5f copy"
                data-description="Ink and shadow open a passage into the dream world.">
           <img src="./media/cue-50.webp" alt="" width="2560" height="480" loading="lazy">
           <span class="card-caption"><span class="eyebrow">Cue 50</span><span class="cue-title">The Portal</span></span>
         </a></li>
-        <li><a class="cue" href="./media/cue-53.mp4" data-cue="53" data-source="6a (glitter)" data-duration="12"
+        <li><a class="cue" href="#cue-53" data-cue="53" data-source="6a (glitter)"
                data-description="Brush textures and glitter surround Ya Nan as she wanders into the dream.">
           <img src="./media/cue-53.webp" alt="" width="2560" height="480" loading="lazy">
           <span class="card-caption"><span class="eyebrow">Cue 53</span><span class="cue-title">Far Orbit</span></span>
         </a></li>
-        <li><a class="cue" href="./media/cue-58.mp4" data-cue="58" data-source="6c" data-duration="12"
+        <li><a class="cue" href="#cue-58" data-cue="58" data-source="6c"
                data-description="A radial ink field accompanies Tianbao’s ascent.">
           <img src="./media/cue-58.webp" alt="" width="2560" height="480" loading="lazy">
           <span class="card-caption"><span class="eyebrow">Cue 58</span><span class="cue-title">Ascension</span></span>
@@ -104,8 +103,8 @@
     <section class="about" id="about" aria-labelledby="about-title">
       <h2 id="about-title">About the work</h2>
       <div>
-        <p>Procedural ink, glitter and calligraphic shadows give the dream world its visual language. In three cues, recorded dance motion drives the ink flow.</p>
-        <p>Each silent video preserves the full composition from the three-projector show canvas.</p>
+        <p>Procedural ink, pigment particles and glitter give the dream world its visual language. The browser runs the original shaders with each cue’s saved palette and timing.</p>
+        <p>The player preserves the full 16:3 composition of the three-projector show canvas.</p>
       </div>
     </section>
   </main>
