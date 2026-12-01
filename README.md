@@ -27,7 +27,7 @@ Play and Stop are above the animation on the portfolio page. In fullscreen, the 
 
 The `glitterRate` setting gives cues 09 and 10 a separate clock for the movement of their glitter grains.
 
-The port omits the recorded dance input. The original cue exports are retained under `media/` as reference files.
+The port omits the recorded dance input. [Original cue video exports in Git history](https://github.com/wenjunii/animation-portfolio/tree/d6d8452553de972eb237efde204460f5b7b6417f/media)
 
 ## Update photos and video
 
