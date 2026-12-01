@@ -1,5 +1,7 @@
 # Rabbit God
 
+**[Open the live portfolio](https://wenjunii.github.io/animation-portfolio/)**
+
 A GitHub Pages portfolio for seven cues from the Rabbit God show. The browser runs the TouchDesigner fragment shaders in WebGL 2, using the saved cue settings and the full 16:3 composition.
 
 | Cue | TouchDesigner cue |
@@ -26,6 +28,15 @@ Play and Stop are above the animation on the portfolio page. In fullscreen, the 
 The `glitterRate` setting gives cues 09 and 10 a separate clock for the movement of their glitter grains.
 
 The port omits the recorded dance input. The original cue exports are retained under `media/` as reference files.
+
+## Update photos and video
+
+Upload photos to [`media/`](media/) and edit [`media/gallery.json`](media/gallery.json).
+
+- For each photo, enter its uploaded filename in `file` and add descriptive `alt` text and a caption.
+- For each video, paste a YouTube share link into `url` and update its title and caption. The video must allow embedding.
+
+Add or remove entries in either list to change what appears. Changes go live after they’re merged into `main`.
 
 ## Run locally
 

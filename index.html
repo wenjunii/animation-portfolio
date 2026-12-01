@@ -6,8 +6,9 @@
   <meta name="description" content="Explore seven panoramic Rabbit God projection cues rendered live from TouchDesigner GLSL.">
   <meta name="theme-color" content="#171717">
   <title>Rabbit God — Projection Design by Wenjun II</title>
-  <link rel="stylesheet" href="./style.css?v=20261130.1">
+  <link rel="stylesheet" href="./style.css?v=20261130.4">
   <script type="module" src="./player.js?v=20261130.3"></script>
+  <script type="module" src="./gallery.js?v=20261130.4"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to the portfolio</a>
@@ -15,6 +16,7 @@
     <a class="signature" href="./">Wenjun II</a>
     <nav aria-label="Portfolio">
       <a href="#cues">Cue index</a>
+      <a href="#media">Media</a>
       <a href="#about">About</a>
     </nav>
   </header>
@@ -101,6 +103,24 @@
       </ul>
     </section>
 
+    <section class="project-media" id="media" aria-labelledby="media-title">
+      <h2 id="media-title">Media</h2>
+      <div class="media-layout">
+        <div class="media-group">
+          <h3>Photos</h3>
+          <div class="media-items" id="media-photos">
+            <p class="media-empty">Photos coming soon.</p>
+          </div>
+        </div>
+        <div class="media-group">
+          <h3>Video</h3>
+          <div class="media-items" id="media-videos">
+            <p class="media-empty">Video coming soon.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="about" id="about" aria-labelledby="about-title">
       <h2 id="about-title">About the work</h2>
       <div>
@@ -113,5 +133,26 @@
     <span>Wenjun II</span>
     <span>Rabbit God · 2026</span>
   </footer>
+
+  <template id="media-photo-card">
+    <figure class="media-card">
+      <img loading="lazy" decoding="async" alt="">
+      <figcaption hidden></figcaption>
+    </figure>
+  </template>
+
+  <template id="media-video-card">
+    <figure class="media-card">
+      <iframe loading="lazy" referrerpolicy="strict-origin-when-cross-origin"
+              allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      <figcaption class="media-video-caption">
+        <div>
+          <strong></strong>
+          <p hidden></p>
+        </div>
+        <a target="_blank" rel="noopener">Watch on YouTube</a>
+      </figcaption>
+    </figure>
+  </template>
 </body>
 </html>

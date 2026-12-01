@@ -1,0 +1,21 @@
+{
+  "photos": [
+    {
+      "file": "cue-09.webp",
+      "alt": "Violet ink and a fine scatter of glitter span the panorama.",
+      "caption": "Into the Dream · Projection still"
+    },
+    {
+      "file": "cue-58.webp",
+      "alt": "Pink rings radiate across a panoramic field of glitter.",
+      "caption": "Ascension · Projection still"
+    }
+  ],
+  "videos": [
+    {
+      "url": "https://www.youtube.com/watch?v=qoiSsUrqxdI",
+      "title": "TouchDesigner Showreel 2025",
+      "caption": "Sample video by Keitlyn Kruus"
+    }
+  ]
+}
