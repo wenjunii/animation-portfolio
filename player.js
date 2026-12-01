@@ -7,6 +7,7 @@ const screen = document.querySelector('#screen');
 const transport = document.querySelector('#transport');
 const playCover = document.querySelector('#play-cover');
 const playToggle = document.querySelector('#play-toggle');
+const stopToggle = document.querySelector('#stop-toggle');
 const seek = document.querySelector('#seek');
 const clock = document.querySelector('#clock');
 const fullscreen = document.querySelector('#fullscreen');
@@ -19,6 +20,7 @@ const nowDescription = document.querySelector('#now-description');
 const cueIndex = new Map([...document.querySelectorAll('[data-cue]')].map(cue => [cue.dataset.cue, cue]));
 const firstCue = cueIndex.get('09');
 const framesPerSecond = 30;
+const seekInterval = 60;
 
 let selectedCue;
 let renderer;
@@ -27,7 +29,6 @@ let revision = 0;
 let ready = false;
 let loading = false;
 let playing = false;
-let duration = 0;
 let position = 0;
 let startedAt;
 let animation;
@@ -35,20 +36,30 @@ let paintedFrame;
 
 function elapsed(seconds) {
   const total = Math.floor(seconds);
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+  const minutes = Math.floor(total / 60);
+  const remainder = String(total % 60).padStart(2, '0');
+  if (minutes < 60) return `${minutes}:${remainder}`;
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}:${remainder}`;
+}
+
+function updatePosition() {
+  const nextLimit = Math.ceil(position / seekInterval) * seekInterval;
+  if (nextLimit > Number(seek.max)) seek.max = nextLimit;
+  seek.value = position;
+  const label = elapsed(position);
+  if (clock.textContent !== label) {
+    clock.textContent = label;
+    seek.setAttribute('aria-valuetext', label);
+  }
 }
 
 function updateTransport() {
-  const ended = ready && position >= duration;
   playToggle.disabled = !ready;
-  playToggle.textContent = playing ? 'Pause' : ended ? 'Replay' : 'Play';
+  playToggle.textContent = playing ? 'Pause' : 'Play';
+  stopToggle.disabled = !ready || (!playing && position === 0);
   playCover.hidden = !ready || playing;
-  playCover.setAttribute('aria-label', ended ? 'Replay selected cue' : 'Play selected cue');
   seek.disabled = !ready;
-  seek.max = duration || 1;
-  seek.value = position;
-  seek.setAttribute('aria-valuetext', `${elapsed(position)} of ${elapsed(duration)}`);
-  clock.textContent = `${elapsed(position)} / ${elapsed(duration)}`;
+  updatePosition();
 }
 
 function showMessage(message = '') {
@@ -56,14 +67,14 @@ function showMessage(message = '') {
   playbackMessage.textContent = message;
 }
 
-function stopPlayback() {
+function pausePlayback() {
   cancelAnimationFrame(animation);
   playing = false;
   startedAt = undefined;
 }
 
 function showStill(message) {
-  stopPlayback();
+  pausePlayback();
   ready = false;
   canvas.hidden = true;
   poster.hidden = false;
@@ -104,8 +115,8 @@ async function loadCue(cue, force = false) {
   canvas.setAttribute('aria-label', `${label} · ${title}`);
 
   loading = true;
-  duration = 0;
   position = 0;
+  seek.max = seekInterval;
   showStill('Loading live shader…');
   try {
     renderer ??= new CueRenderer(canvas);
@@ -115,7 +126,6 @@ async function loadCue(cue, force = false) {
     if (selection !== revision) return;
 
     currentRenderer.select(active);
-    duration = settings.duration;
     canvas.hidden = false;
     poster.hidden = true;
     currentRenderer.draw(0);
@@ -134,25 +144,23 @@ async function loadCue(cue, force = false) {
 }
 
 function tick(timestamp) {
-  startedAt ??= timestamp - position * 1000;
-  position = Math.min(duration, (timestamp - startedAt) / 1000);
-  const frame = Math.min(Math.floor(position * framesPerSecond), Math.ceil(duration * framesPerSecond) - 1);
+  position = Math.max(position, (timestamp - startedAt) / 1000);
+  const frame = Math.floor(position * framesPerSecond);
   if (frame !== paintedFrame) {
     renderer.draw(frame / framesPerSecond);
     paintedFrame = frame;
+    updatePosition();
   }
-  if (position < duration) animation = requestAnimationFrame(tick);
-  else stopPlayback();
-  updateTransport();
+  animation = requestAnimationFrame(tick);
 }
 
 function togglePlayback(moveFocus = false) {
   if (!ready) return;
   if (playing) {
-    stopPlayback();
+    pausePlayback();
   } else {
-    if (position >= duration) position = 0;
     playing = true;
+    startedAt = performance.now() - position * 1000;
     paintedFrame = undefined;
     animation = requestAnimationFrame(tick);
     if (moveFocus) playToggle.focus({ preventScroll: true });
@@ -179,17 +187,25 @@ for (const [number, cue] of cueIndex) {
 
 playCover.addEventListener('click', () => togglePlayback(true));
 playToggle.addEventListener('click', () => togglePlayback());
+stopToggle.addEventListener('click', () => {
+  pausePlayback();
+  position = 0;
+  seek.max = seekInterval;
+  renderer.draw(position);
+  updateTransport();
+  playToggle.focus({ preventScroll: true });
+});
 seek.addEventListener('input', () => {
   if (!ready) return;
   position = seek.valueAsNumber;
-  startedAt = undefined;
+  if (playing) startedAt = performance.now() - position * 1000;
   paintedFrame = undefined;
-  renderer.draw(Math.min(position, duration - 1 / framesPerSecond));
+  renderer.draw(position);
   updateTransport();
 });
 
 new ResizeObserver(() => {
-  if (ready && !playing) renderer.draw(Math.min(position, duration - 1 / framesPerSecond));
+  if (ready && !playing) renderer.draw(position);
 }).observe(canvas.parentElement);
 
 canvas.addEventListener('webglcontextlost', event => {
@@ -200,13 +216,6 @@ canvas.addEventListener('webglcontextlost', event => {
   showStill('The browser paused live rendering.');
 });
 canvas.addEventListener('webglcontextrestored', () => loadCue(selectedCue, true));
-
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && playing) {
-    stopPlayback();
-    updateTransport();
-  }
-});
 
 const outsideScreen = document.querySelectorAll('body > :not(main), main > :not(.viewer), .viewer > :not(.screen)');
 

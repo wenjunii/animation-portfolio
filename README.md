@@ -2,23 +2,25 @@
 
 A GitHub Pages portfolio for seven cues from the Rabbit God show. The browser runs the TouchDesigner fragment shaders in WebGL 2, using the saved cue settings and the full 16:3 composition.
 
-| Cue | TouchDesigner cue | Playback length |
-| --- | --- | --- |
-| 09 | 2a-2-new (glitter) | 12 seconds |
-| 10 | 2b-1 (glitter) | 12 seconds |
-| 32 | 3f | 12 seconds |
-| 49 | 5f (inverted) | 10 seconds |
-| 50 | 5f copy | 10 seconds |
-| 53 | 6a (glitter) | 12 seconds |
-| 58 | 6c | 12 seconds |
+| Cue | TouchDesigner cue |
+| --- | --- |
+| 09 | 2a-2-new (glitter) |
+| 10 | 2b-1 (glitter) |
+| 32 | 3f |
+| 49 | 5f (inverted) |
+| 50 | 5f copy |
+| 53 | 6a (glitter) |
+| 58 | 6c |
 
-Cues 49 and 50 keep their saved show durations. The other cues run for 12 seconds per playback. All seven cues use procedural motion. The player shows a still if WebGL 2 is unavailable.
+All seven cues use procedural motion and play continuously. **Pause** holds the current position and **Stop** returns to the first frame. The seek range expands as a cue runs. The player shows a still if WebGL 2 is unavailable.
 
 ## Shader source
 
 - `shaders/ink-dream.frag`, `shaders/ink-brush.frag`, and `shaders/ink-radial.frag` contain the ink shaders from the [TD ImageFX Library](https://github.com/wenjunii/td-imagefx-library).
 - `shaders/color-adjustment.frag` applies the show’s color pass for cue 49.
 - `shaders/cues.json` contains the effective uniforms and starting phases from the active show. `renderer.js` supplies the WebGL texture and coordinate bindings.
+
+The `glitterRate` setting gives cues 09 and 10 a separate clock for the movement of their glitter grains.
 
 The port omits the recorded dance input. The original cue exports are retained under `media/` as reference files.
 

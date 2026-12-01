@@ -1,9 +1,9 @@
 {
   "09": {
     "shader": "ink-dream",
-    "duration": 12,
     "phase": 285.67166666666657,
     "speed": 0.1,
+    "glitterRate": 4.0,
     "fieldPhase": 0.0,
     "fieldSpeed": 0.0,
     "uniforms": {
@@ -165,9 +165,9 @@
   },
   "10": {
     "shader": "ink-dream",
-    "duration": 12,
     "phase": 84.45916666666687,
     "speed": 0.1,
+    "glitterRate": 4.0,
     "fieldPhase": 0.0,
     "fieldSpeed": 0.0,
     "uniforms": {
@@ -329,7 +329,6 @@
   },
   "32": {
     "shader": "ink-dream",
-    "duration": 12,
     "phase": 220.90500000000003,
     "speed": 0.3,
     "fieldPhase": 0.0,
@@ -493,7 +492,6 @@
   },
   "49": {
     "shader": "ink-dream",
-    "duration": 10.0,
     "phase": 15.723333333333265,
     "speed": 0.3,
     "fieldPhase": 0.0,
@@ -749,7 +747,6 @@
   },
   "50": {
     "shader": "ink-dream",
-    "duration": 10.0,
     "phase": 22.421666666666624,
     "speed": 0.3,
     "fieldPhase": 0.0,
@@ -913,7 +910,6 @@
   },
   "53": {
     "shader": "ink-brush",
-    "duration": 12,
     "phase": 2072.833333333333,
     "speed": 1.0,
     "fieldPhase": 0.0,
@@ -1087,7 +1083,6 @@
   },
   "58": {
     "shader": "ink-radial",
-    "duration": 12,
     "phase": 1255.4666666666656,
     "speed": 0.8,
     "fieldPhase": 0.0,
