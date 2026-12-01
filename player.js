@@ -10,7 +10,7 @@ const playToggle = document.querySelector('#play-toggle');
 const stopToggle = document.querySelector('#stop-toggle');
 const seek = document.querySelector('#seek');
 const clock = document.querySelector('#clock');
-const fullscreen = document.querySelector('#fullscreen');
+const fullscreenButton = document.querySelector('#fullscreen');
 const playbackMessage = document.querySelector('#playback-message');
 const announcement = document.querySelector('#cue-announcement');
 const nowCue = document.querySelector('#now-cue');
@@ -65,6 +65,14 @@ function updateTransport() {
 function showMessage(message = '') {
   playbackMessage.hidden = !message;
   playbackMessage.textContent = message;
+}
+
+function isFullscreen() {
+  return document.fullscreenElement === screen || screen.classList.contains('is-expanded');
+}
+
+function drawCue(seconds) {
+  renderer.draw(seconds, isFullscreen());
 }
 
 function pausePlayback() {
@@ -128,7 +136,7 @@ async function loadCue(cue, force = false) {
     currentRenderer.select(active);
     canvas.hidden = false;
     poster.hidden = true;
-    currentRenderer.draw(0);
+    drawCue(0);
     ready = true;
     showMessage();
   } catch (error) {
@@ -147,7 +155,7 @@ function tick(timestamp) {
   position = Math.max(position, (timestamp - startedAt) / 1000);
   const frame = Math.floor(position * framesPerSecond);
   if (frame !== paintedFrame) {
-    renderer.draw(frame / framesPerSecond);
+    drawCue(frame / framesPerSecond);
     paintedFrame = frame;
     updatePosition();
   }
@@ -181,7 +189,7 @@ for (const [number, cue] of cueIndex) {
     if (location.hash !== hash) history.pushState(null, '', hash);
     loadCue(cue);
     viewer.scrollIntoView({ block: 'start' });
-    if (!event.detail) fullscreen.focus({ preventScroll: true });
+    if (!event.detail) fullscreenButton.focus({ preventScroll: true });
   });
 }
 
@@ -191,7 +199,7 @@ stopToggle.addEventListener('click', () => {
   pausePlayback();
   position = 0;
   seek.max = seekInterval;
-  renderer.draw(position);
+  drawCue(position);
   updateTransport();
   playToggle.focus({ preventScroll: true });
 });
@@ -200,12 +208,12 @@ seek.addEventListener('input', () => {
   position = seek.valueAsNumber;
   if (playing) startedAt = performance.now() - position * 1000;
   paintedFrame = undefined;
-  renderer.draw(position);
+  drawCue(position);
   updateTransport();
 });
 
 new ResizeObserver(() => {
-  if (ready && !playing) renderer.draw(position);
+  if (ready && !playing) drawCue(position);
 }).observe(canvas.parentElement);
 
 canvas.addEventListener('webglcontextlost', event => {
@@ -219,9 +227,8 @@ canvas.addEventListener('webglcontextrestored', () => loadCue(selectedCue, true)
 
 const outsideScreen = document.querySelectorAll('body > :not(main), main > :not(.viewer), .viewer > :not(.screen)');
 
-function updateExpandButton() {
-  const expanded = document.fullscreenElement === screen || screen.classList.contains('is-expanded');
-  fullscreen.setAttribute('aria-label', expanded ? 'Close expanded player' : 'Expand player');
+function updateFullscreenButton() {
+  fullscreenButton.setAttribute('aria-label', isFullscreen() ? 'Exit fullscreen' : 'Enter fullscreen');
 }
 
 function setExpanded(expanded) {
@@ -231,15 +238,15 @@ function setExpanded(expanded) {
   if (expanded) {
     screen.setAttribute('role', 'dialog');
     screen.setAttribute('aria-modal', 'true');
-    screen.setAttribute('aria-label', 'Expanded cue player');
+    screen.setAttribute('aria-label', 'Fullscreen cue player');
   } else {
     for (const attribute of ['role', 'aria-modal', 'aria-label']) screen.removeAttribute(attribute);
   }
-  updateExpandButton();
-  fullscreen.focus({ preventScroll: true });
+  updateFullscreenButton();
+  fullscreenButton.focus({ preventScroll: true });
 }
 
-fullscreen.addEventListener('click', async () => {
+fullscreenButton.addEventListener('click', async () => {
   if (screen.classList.contains('is-expanded')) {
     setExpanded(false);
     return;
@@ -258,7 +265,7 @@ fullscreen.addEventListener('click', async () => {
   }
   setExpanded(true);
 });
-document.addEventListener('fullscreenchange', updateExpandButton);
+document.addEventListener('fullscreenchange', updateFullscreenButton);
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && screen.classList.contains('is-expanded')) setExpanded(false);
 });

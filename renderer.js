@@ -1,5 +1,7 @@
 const REFERENCE_WIDTH = 2560;
 const REFERENCE_HEIGHT = 480;
+const MAX_RENDER_DIMENSION = 1920;
+const MAX_RENDER_PIXELS = REFERENCE_WIDTH * REFERENCE_HEIGHT;
 
 const vertexSource = `#version 300 es
 out vec3 vUV;
@@ -9,16 +11,13 @@ void main() {
     gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-// Use the show export's pixel scale for paper grain and glitter at any canvas size.
 const fragmentHeader = `#version 300 es
 precision highp float;
 precision highp int;
 in vec3 vUV;
 uniform highp sampler2D sTD2DInputs[1];
 struct TDTextureInfo { vec4 res; };
-const TDTextureInfo uTD2DInfos[1] = TDTextureInfo[1](TDTextureInfo(vec4(
-    1.0 / ${REFERENCE_WIDTH}.0, 1.0 / ${REFERENCE_HEIGHT}.0, ${REFERENCE_WIDTH}.0, ${REFERENCE_HEIGHT}.0
-)));
+uniform TDTextureInfo uTD2DInfos[1];
 vec4 TDOutputSwizzle(vec4 rgba) { return rgba; }
 #line 1
 `;
@@ -46,6 +45,27 @@ function makeTexture(gl) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   return texture;
+}
+
+function renderSize(picture, fillScreen) {
+  const displayWidth = Math.max(1, picture.clientWidth);
+  const density = Math.min(window.devicePixelRatio || 1, 2);
+  if (!fillScreen) {
+    const units = Math.max(32, Math.floor(Math.min(MAX_RENDER_DIMENSION, displayWidth * density) / 16));
+    return { width: units * 16, height: units * 3, sceneWidth: REFERENCE_WIDTH };
+  }
+
+  const displayHeight = Math.max(1, picture.clientHeight);
+  const scale = Math.min(
+    density,
+    MAX_RENDER_DIMENSION / Math.max(displayWidth, displayHeight),
+    Math.sqrt(MAX_RENDER_PIXELS / (displayWidth * displayHeight)),
+  );
+  return {
+    width: Math.max(1, Math.floor(displayWidth * scale)),
+    height: Math.max(1, Math.floor(displayHeight * scale)),
+    sceneWidth: REFERENCE_HEIGHT * displayWidth / displayHeight,
+  };
 }
 
 export class CueRenderer {
@@ -157,13 +177,10 @@ export class CueRenderer {
     return target;
   }
 
-  draw(seconds, maxWidth = 1920) {
+  draw(seconds, fillScreen = false) {
     const { canvas, gl, active } = this;
     if (!active || gl.isContextLost()) return;
-    const displayWidth = canvas.parentElement.clientWidth * Math.min(window.devicePixelRatio || 1, 2);
-    const units = Math.max(32, Math.floor(Math.min(maxWidth, displayWidth) / 16));
-    const width = units * 16;
-    const height = units * 3;
+    const { width, height, sceneWidth } = renderSize(canvas.parentElement, fillScreen);
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
@@ -177,6 +194,9 @@ export class CueRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, target?.fbo ?? null);
     gl.bindTexture(gl.TEXTURE_2D, this.paperInput);
     gl.useProgram(flow.handle);
+    // The viewport sets the composition aspect while the show height sets the grain scale.
+    gl.uniform4f(flow.locations.get('uTD2DInfos[0].res') ?? null,
+      1 / sceneWidth, 1 / REFERENCE_HEIGHT, sceneWidth, REFERENCE_HEIGHT);
     bindUniform(gl, flow.locations.get('uTime'), cue.phase + seconds * cue.speed);
     bindUniform(gl, flow.locations.get('uGlitterTime'), cue.phase + seconds * (cue.glitterRate ?? cue.speed));
     bindUniform(gl, flow.locations.get('uFieldTime'), cue.fieldPhase + seconds * cue.speed * cue.fieldSpeed);
