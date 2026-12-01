@@ -2,7 +2,6 @@ import { CueRenderer } from './renderer.js?v=d48d49f';
 import { setupFullscreen } from './fullscreen.js?v=20261130.1';
 
 const canvas = document.querySelector('#animation');
-const poster = document.querySelector('#poster');
 const viewer = document.querySelector('#viewer');
 const screen = document.querySelector('#screen');
 const playCover = document.querySelector('#play-cover');
@@ -22,19 +21,20 @@ const firstCue = cueIndex.get('09');
 const framesPerSecond = 30;
 const seekInterval = 60;
 
+let poster = document.querySelector('#poster');
 let selectedCue;
 let renderer;
 let presets;
 let revision = 0;
 let ready = false;
 let loading = false;
-let playing = false;
+let playRequested = false;
 let position = 0;
 let startedAt;
 let animation;
 let paintedFrame;
 let viewFrame;
-const fullscreen = setupFullscreen(screen, canvas, fullscreenButton, redrawPaused, () => playing);
+const fullscreen = setupFullscreen(screen, canvas, fullscreenButton, redrawPaused, () => ready && playRequested);
 
 function elapsed(seconds) {
   const total = Math.floor(seconds);
@@ -56,11 +56,15 @@ function updatePosition() {
 }
 
 function updateTransport() {
-  playToggle.disabled = !ready;
-  playToggle.textContent = playing ? 'Pause' : 'Play';
-  stopToggle.disabled = !ready || (!playing && position === 0);
-  playCover.hidden = !ready || playing;
+  playToggle.disabled = !ready && !loading;
+  playToggle.textContent = playRequested ? 'Pause' : 'Play';
+  stopToggle.disabled = !playRequested && (!ready || position === 0);
+  playCover.hidden = !ready || playRequested;
   seek.disabled = !ready;
+  if (loading) {
+    const cue = nowCue.textContent;
+    showMessage(playRequested ? `Loading ${cue} for playback…` : `Loading ${cue}…`);
+  }
   updatePosition();
   fullscreen.showControls();
 }
@@ -75,26 +79,29 @@ function drawCue(seconds) {
 }
 
 function redrawPaused() {
-  if (!ready || playing || viewFrame !== undefined) return;
+  if (!ready || playRequested || viewFrame !== undefined) return;
   viewFrame = requestAnimationFrame(() => {
     viewFrame = undefined;
-    if (ready && !playing) drawCue(position);
+    if (ready && !playRequested) drawCue(position);
   });
 }
 
-function pausePlayback() {
+function pauseClock() {
   cancelAnimationFrame(animation);
-  playing = false;
   startedAt = undefined;
 }
 
-function showStill(message) {
-  pausePlayback();
+function startClock() {
+  startedAt = performance.now() - position * 1000;
+  paintedFrame = undefined;
+  animation = requestAnimationFrame(tick);
+}
+
+function showStill() {
+  pauseClock();
   ready = false;
   canvas.hidden = true;
   poster.hidden = false;
-  showMessage(message);
-  updateTransport();
 }
 
 function loadPresets() {
@@ -125,18 +132,27 @@ async function loadCue(cue, force = false) {
   nowSource.textContent = cue.dataset.source;
   nowDescription.textContent = cue.dataset.description;
   announcement.textContent = `${label} · ${title} selected`;
-  poster.src = cue.querySelector('img').src;
+  const thumbnail = cue.querySelector('img');
+  if (poster.src !== thumbnail.src) {
+    const nextPoster = thumbnail.cloneNode();
+    nextPoster.id = poster.id;
+    nextPoster.loading = 'eager';
+    poster.replaceWith(nextPoster);
+    poster = nextPoster;
+  }
   poster.alt = `${title}, cue ${number}`;
   canvas.setAttribute('aria-label', `${label} · ${title}`);
 
   loading = true;
   position = 0;
   seek.max = seekInterval;
-  showStill('Loading live shader…');
+  showStill();
+  updateTransport();
   try {
     renderer ??= new CueRenderer(canvas);
     const currentRenderer = renderer;
     const settings = (await loadPresets())[number];
+    if (selection !== revision) return;
     const active = await currentRenderer.prepare(settings);
     if (selection !== revision) return;
 
@@ -145,11 +161,14 @@ async function loadCue(cue, force = false) {
     poster.hidden = true;
     drawCue(0);
     ready = true;
+    if (playRequested) startClock();
     showMessage();
   } catch (error) {
     if (selection !== revision) return;
     console.error(error);
-    showStill(renderer ? 'The live shader could not load. Select the cue to retry.' : 'Live playback requires WebGL 2.');
+    playRequested = false;
+    showStill();
+    showMessage(renderer ? 'The live shader could not load. Select the cue to retry.' : 'Live playback requires WebGL 2.');
   } finally {
     if (selection === revision) {
       loading = false;
@@ -170,17 +189,12 @@ function tick(timestamp) {
 }
 
 function togglePlayback(moveFocus = false) {
-  if (!ready) return;
-  if (playing) {
-    pausePlayback();
-  } else {
-    playing = true;
-    startedAt = performance.now() - position * 1000;
-    paintedFrame = undefined;
-    animation = requestAnimationFrame(tick);
-    if (moveFocus) playToggle.focus({ preventScroll: true });
-  }
+  if (!ready && !loading) return;
+  playRequested = !playRequested;
+  if (!playRequested) pauseClock();
+  else if (ready) startClock();
   updateTransport();
+  if (moveFocus) playToggle.focus({ preventScroll: true });
 }
 
 function loadFromAddress() {
@@ -203,17 +217,18 @@ for (const [number, cue] of cueIndex) {
 playCover.addEventListener('click', () => togglePlayback(true));
 playToggle.addEventListener('click', () => togglePlayback());
 stopToggle.addEventListener('click', () => {
-  pausePlayback();
+  playRequested = false;
+  pauseClock();
   position = 0;
   seek.max = seekInterval;
-  drawCue(position);
+  if (ready) drawCue(position);
   updateTransport();
   playToggle.focus({ preventScroll: true });
 });
 seek.addEventListener('input', () => {
   if (!ready) return;
   position = seek.valueAsNumber;
-  if (playing) startedAt = performance.now() - position * 1000;
+  if (playRequested) startedAt = performance.now() - position * 1000;
   paintedFrame = undefined;
   drawCue(position);
   updateTransport();
@@ -226,7 +241,10 @@ canvas.addEventListener('webglcontextlost', event => {
   revision++;
   renderer = undefined;
   loading = false;
-  showStill('The browser paused live rendering.');
+  playRequested = false;
+  showStill();
+  showMessage('The browser paused live rendering.');
+  updateTransport();
 });
 canvas.addEventListener('webglcontextrestored', () => loadCue(selectedCue, true));
 
