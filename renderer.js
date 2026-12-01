@@ -4,10 +4,11 @@ const MAX_RENDER_DIMENSION = 1920;
 const MAX_RENDER_PIXELS = REFERENCE_WIDTH * REFERENCE_HEIGHT;
 
 const vertexSource = `#version 300 es
+uniform vec2 uViewOffset;
 out vec3 vUV;
 void main() {
     vec2 corner = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
-    vUV = vec3(corner, 0.0);
+    vUV = vec3(corner + uViewOffset, 0.0);
     gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
@@ -152,6 +153,7 @@ export class CueRenderer {
     }
     if (active.grade) {
       gl.useProgram(active.grade.handle);
+      gl.uniform2f(active.grade.locations.get('uViewOffset') ?? null, 0, 0);
       for (const [name, value] of Object.entries(active.cue.grade)) {
         bindUniform(gl, active.grade.locations.get(name), value);
       }
@@ -177,7 +179,7 @@ export class CueRenderer {
     return target;
   }
 
-  draw(seconds, fillScreen = false) {
+  draw(seconds, fillScreen = false, { x = 0, y = 0 } = {}) {
     const { canvas, gl, active } = this;
     if (!active || gl.isContextLost()) return;
     const { width, height, sceneWidth } = renderSize(canvas.parentElement, fillScreen);
@@ -194,6 +196,8 @@ export class CueRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, target?.fbo ?? null);
     gl.bindTexture(gl.TEXTURE_2D, this.paperInput);
     gl.useProgram(flow.handle);
+    gl.uniform2f(flow.locations.get('uViewOffset') ?? null,
+      fillScreen ? -x * REFERENCE_HEIGHT / sceneWidth : 0, fillScreen ? y : 0);
     // The viewport sets the composition aspect while the show height sets the grain scale.
     gl.uniform4f(flow.locations.get('uTD2DInfos[0].res') ?? null,
       1 / sceneWidth, 1 / REFERENCE_HEIGHT, sceneWidth, REFERENCE_HEIGHT);
