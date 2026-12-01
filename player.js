@@ -1,5 +1,4 @@
 import { CueRenderer } from './renderer.js?v=d48d49f';
-import { setupFullscreen } from './fullscreen.js?v=20261130.1';
 
 const canvas = document.querySelector('#animation');
 const viewer = document.querySelector('#viewer');
@@ -34,7 +33,7 @@ let startedAt;
 let animation;
 let paintedFrame;
 let viewFrame;
-const fullscreen = setupFullscreen(screen, canvas, fullscreenButton, redrawPaused, () => ready && playRequested);
+let fullscreen;
 
 function elapsed(seconds) {
   const total = Math.floor(seconds);
@@ -66,7 +65,7 @@ function updateTransport() {
     showMessage(playRequested ? `Loading ${cue} for playback…` : `Loading ${cue}…`);
   }
   updatePosition();
-  fullscreen.showControls();
+  fullscreen?.showControls();
 }
 
 function showMessage(message = '') {
@@ -75,7 +74,7 @@ function showMessage(message = '') {
 }
 
 function drawCue(seconds) {
-  renderer.draw(seconds, fullscreen.isFullscreen(), fullscreen.pan);
+  renderer.draw(seconds, fullscreen?.isFullscreen() ?? false, fullscreen?.pan);
 }
 
 function redrawPaused() {
@@ -210,7 +209,7 @@ for (const [number, cue] of cueIndex) {
     if (location.hash !== hash) history.pushState(null, '', hash);
     loadCue(cue);
     viewer.scrollIntoView({ block: 'start' });
-    if (!event.detail) fullscreenButton.focus({ preventScroll: true });
+    if (!event.detail) playToggle.focus({ preventScroll: true });
   });
 }
 
@@ -250,3 +249,10 @@ canvas.addEventListener('webglcontextrestored', () => loadCue(selectedCue, true)
 
 window.addEventListener('hashchange', loadFromAddress);
 loadFromAddress();
+
+import('./stage-controls.js?v=20261130.3').then(({ setupFullscreen }) => {
+  fullscreen = setupFullscreen(screen, canvas, fullscreenButton, redrawPaused, () => ready && playRequested);
+}).catch(error => {
+  fullscreenButton.setAttribute('aria-label', 'Fullscreen unavailable');
+  console.warn('Fullscreen controls could not load.', error);
+});
