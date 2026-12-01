@@ -45,3 +45,7 @@ Run `python -m http.server 8000` from the repository root and open `http://local
 ## GitHub Pages
 
 The site publishes directly from the `main` branch at `/`. The HTML, shaders, and settings are served as static files. Visiting the site requires no build or TouchDesigner installation.
+
+## License
+
+The portfolio source code is licensed under MIT. The imported TouchDesigner shaders include their original MIT notice. [Project license](LICENSE) · [Shader license](shaders/LICENSE)
