@@ -1,4 +1,5 @@
 import { CueRenderer } from './renderer.js';
+import { setupFullscreen } from './fullscreen.js';
 
 const canvas = document.querySelector('#animation');
 const poster = document.querySelector('#poster');
@@ -33,6 +34,8 @@ let position = 0;
 let startedAt;
 let animation;
 let paintedFrame;
+let viewFrame;
+const fullscreen = setupFullscreen(screen, canvas, fullscreenButton, redrawPaused);
 
 function elapsed(seconds) {
   const total = Math.floor(seconds);
@@ -67,12 +70,16 @@ function showMessage(message = '') {
   playbackMessage.textContent = message;
 }
 
-function isFullscreen() {
-  return document.fullscreenElement === screen || screen.classList.contains('is-expanded');
+function drawCue(seconds) {
+  renderer.draw(seconds, fullscreen.isFullscreen(), fullscreen.pan);
 }
 
-function drawCue(seconds) {
-  renderer.draw(seconds, isFullscreen());
+function redrawPaused() {
+  if (!ready || playing || viewFrame !== undefined) return;
+  viewFrame = requestAnimationFrame(() => {
+    viewFrame = undefined;
+    if (ready && !playing) drawCue(position);
+  });
 }
 
 function pausePlayback() {
@@ -212,9 +219,7 @@ seek.addEventListener('input', () => {
   updateTransport();
 });
 
-new ResizeObserver(() => {
-  if (ready && !playing) drawCue(position);
-}).observe(canvas.parentElement);
+new ResizeObserver(redrawPaused).observe(canvas.parentElement);
 
 canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault();
@@ -224,51 +229,6 @@ canvas.addEventListener('webglcontextlost', event => {
   showStill('The browser paused live rendering.');
 });
 canvas.addEventListener('webglcontextrestored', () => loadCue(selectedCue, true));
-
-const outsideScreen = document.querySelectorAll('body > :not(main), main > :not(.viewer), .viewer > :not(.screen)');
-
-function updateFullscreenButton() {
-  fullscreenButton.setAttribute('aria-label', isFullscreen() ? 'Exit fullscreen' : 'Enter fullscreen');
-}
-
-function setExpanded(expanded) {
-  screen.classList.toggle('is-expanded', expanded);
-  document.body.classList.toggle('viewer-expanded', expanded);
-  for (const element of outsideScreen) element.inert = expanded;
-  if (expanded) {
-    screen.setAttribute('role', 'dialog');
-    screen.setAttribute('aria-modal', 'true');
-    screen.setAttribute('aria-label', 'Fullscreen cue player');
-  } else {
-    for (const attribute of ['role', 'aria-modal', 'aria-label']) screen.removeAttribute(attribute);
-  }
-  updateFullscreenButton();
-  fullscreenButton.focus({ preventScroll: true });
-}
-
-fullscreenButton.addEventListener('click', async () => {
-  if (screen.classList.contains('is-expanded')) {
-    setExpanded(false);
-    return;
-  }
-  try {
-    if (document.fullscreenElement === screen) {
-      await document.exitFullscreen();
-      return;
-    }
-    if (document.fullscreenEnabled && screen.requestFullscreen) {
-      await screen.requestFullscreen();
-      return;
-    }
-  } catch {
-    // Embedded browsers can decline native fullscreen.
-  }
-  setExpanded(true);
-});
-document.addEventListener('fullscreenchange', updateFullscreenButton);
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && screen.classList.contains('is-expanded')) setExpanded(false);
-});
 
 window.addEventListener('hashchange', loadFromAddress);
 transport.hidden = false;

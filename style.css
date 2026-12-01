@@ -200,13 +200,28 @@ nav a:hover, .signature:hover { color: var(--accent); }
   aspect-ratio: auto;
   object-fit: cover;
 }
-.screen:is(:fullscreen, .is-expanded) .picture canvas { object-fit: fill; }
+.screen:is(:fullscreen, .is-expanded) .picture canvas {
+  object-fit: fill;
+  cursor: grab;
+  touch-action: none;
+}
+.screen.is-panning .picture canvas { cursor: grabbing; }
 .screen:is(:fullscreen, .is-expanded) .transport {
   z-index: 1;
   align-self: end;
   background: rgb(14 14 14 / 82%);
   padding-bottom: calc(.25rem + env(safe-area-inset-bottom, 0px));
 }
+.screen:is(:fullscreen, .is-expanded) :is(.transport, .play-cover) { transition: opacity .18s ease; }
+.screen:is(:fullscreen, .is-expanded).controls-idle :is(.transport, .play-cover) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen:is(:fullscreen, .is-expanded) :is(.transport, .play-cover) { transition: none; }
+}
+
 .playback-message { color: var(--accent); margin-top: .5rem; }
 
 .caption {
