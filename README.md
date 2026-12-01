@@ -12,7 +12,7 @@ A GitHub Pages portfolio for seven cues from the Rabbit God show. The browser ru
 | 53 | 6a (glitter) |
 | 58 | 6c |
 
-All seven cues use procedural motion and play continuously. **Pause** holds the current position and **Stop** returns to the first frame. The seek range expands as a cue runs. The player shows a still if WebGL 2 is unavailable.
+All seven cues use procedural motion and play continuously. Selecting a new cue during playback starts it from its first frame. Play can queue a start while a cue loads. **Pause** holds the current position and **Stop** cancels a pending start and returns to the first frame. The seek range expands as a cue runs. The player shows a still if WebGL 2 is unavailable.
 
 **Enter fullscreen** renders the cue at the display’s aspect ratio with playback controls over the animation. Exiting fullscreen returns to the 16:3 panorama.
 Play and Stop are above the animation on the portfolio page. In fullscreen, the controls fade during playback. Move the mouse or tap to reveal them. The controls stay visible when you pause or stop. Drag the animation to pan the view.
