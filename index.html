@@ -6,8 +6,8 @@
   <meta name="description" content="Explore seven panoramic Rabbit God projection cues rendered live from TouchDesigner GLSL.">
   <meta name="theme-color" content="#171717">
   <title>Rabbit God — Projection Design by Wenjun II</title>
-  <link rel="stylesheet" href="./style.css?v=d48d49f">
-  <script type="module" src="./player.js?v=d48d49f"></script>
+  <link rel="stylesheet" href="./style.css?v=20261130.1">
+  <script type="module" src="./player.js?v=20261130.1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to the portfolio</a>
@@ -30,20 +30,20 @@
 
     <figure class="viewer" id="viewer" aria-labelledby="now-title">
       <div class="screen" id="screen">
+        <div class="transport" id="transport" role="group" aria-label="Playback controls">
+          <button class="play-toggle" id="play-toggle" type="button" disabled>Play</button>
+          <button class="stop-toggle" id="stop-toggle" type="button" disabled>Stop</button>
+          <input id="seek" type="range" aria-label="Playback position" aria-valuetext="0:00" min="0" max="60" value="0" step="0.01" disabled>
+          <span id="clock" class="clock" aria-hidden="true">0:00</span>
+          <button class="fullscreen" id="fullscreen" type="button" aria-label="Enter fullscreen" disabled>
+            <span aria-hidden="true"></span>
+          </button>
+        </div>
         <div class="picture">
           <img id="poster" src="./media/cue-09.webp" width="2560" height="480" alt="Into the Dream, cue 09">
           <canvas id="animation" width="2560" height="480" role="img" aria-label="Cue 09 · Into the Dream" hidden></canvas>
           <button class="play-cover" id="play-cover" type="button" aria-label="Play selected cue" hidden>
             <span class="play-symbol" aria-hidden="true"></span>
-          </button>
-        </div>
-        <div class="transport" id="transport" hidden>
-          <button class="play-toggle" id="play-toggle" type="button" disabled>Play</button>
-          <button class="stop-toggle" id="stop-toggle" type="button" disabled>Stop</button>
-          <input id="seek" type="range" aria-label="Playback position" aria-valuetext="0:00" min="0" max="60" value="0" step="0.01" disabled>
-          <span id="clock" class="clock" aria-hidden="true">0:00</span>
-          <button class="fullscreen" id="fullscreen" type="button" aria-label="Enter fullscreen">
-            <span aria-hidden="true"></span>
           </button>
         </div>
       </div>

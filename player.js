@@ -1,11 +1,10 @@
 import { CueRenderer } from './renderer.js?v=d48d49f';
-import { setupFullscreen } from './fullscreen.js?v=d48d49f';
+import { setupFullscreen } from './fullscreen.js?v=20261130.1';
 
 const canvas = document.querySelector('#animation');
 const poster = document.querySelector('#poster');
 const viewer = document.querySelector('#viewer');
 const screen = document.querySelector('#screen');
-const transport = document.querySelector('#transport');
 const playCover = document.querySelector('#play-cover');
 const playToggle = document.querySelector('#play-toggle');
 const stopToggle = document.querySelector('#stop-toggle');
@@ -35,7 +34,7 @@ let startedAt;
 let animation;
 let paintedFrame;
 let viewFrame;
-const fullscreen = setupFullscreen(screen, canvas, fullscreenButton, redrawPaused);
+const fullscreen = setupFullscreen(screen, canvas, fullscreenButton, redrawPaused, () => playing);
 
 function elapsed(seconds) {
   const total = Math.floor(seconds);
@@ -63,6 +62,7 @@ function updateTransport() {
   playCover.hidden = !ready || playing;
   seek.disabled = !ready;
   updatePosition();
+  fullscreen.showControls();
 }
 
 function showMessage(message = '') {
@@ -231,5 +231,4 @@ canvas.addEventListener('webglcontextlost', event => {
 canvas.addEventListener('webglcontextrestored', () => loadCue(selectedCue, true));
 
 window.addEventListener('hashchange', loadFromAddress);
-transport.hidden = false;
 loadFromAddress();
