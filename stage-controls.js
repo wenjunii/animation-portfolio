@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+
 const controlsIdleDelay = 2500;
 
 function clampOffset(value, limit) {

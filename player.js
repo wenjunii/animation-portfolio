@@ -1,4 +1,10 @@
-import { CueRenderer } from './renderer.js?v=d48d49f';
+// SPDX-License-Identifier: MIT
+
+import { CueRenderer } from './renderer.js?v=20261130.5';
+
+const scriptVersion = new URL(import.meta.url).search;
+const cueSettingsUrl = new URL('./shaders/cues.json', import.meta.url);
+cueSettingsUrl.search = scriptVersion;
 
 const canvas = document.querySelector('#animation');
 const viewer = document.querySelector('#viewer');
@@ -105,7 +111,7 @@ function showStill() {
 
 function loadPresets() {
   if (!presets) {
-    presets = fetch(new URL('./shaders/cues.json', import.meta.url)).then(response => {
+    presets = fetch(cueSettingsUrl).then(response => {
       if (!response.ok) throw new Error(`Could not load cue settings (${response.status})`);
       return response.json();
     }).catch(error => {
@@ -250,7 +256,7 @@ canvas.addEventListener('webglcontextrestored', () => loadCue(selectedCue, true)
 window.addEventListener('hashchange', loadFromAddress);
 loadFromAddress();
 
-import('./stage-controls.js?v=20261130.3').then(({ setupFullscreen }) => {
+import('./stage-controls.js' + scriptVersion).then(({ setupFullscreen }) => {
   fullscreen = setupFullscreen(screen, canvas, fullscreenButton, redrawPaused, () => ready && playRequested);
 }).catch(error => {
   fullscreenButton.setAttribute('aria-label', 'Fullscreen unavailable');

@@ -19,6 +19,15 @@ All seven cues use procedural motion and play continuously. Selecting a new cue 
 **Enter fullscreen** renders the cue at the display’s aspect ratio with playback controls over the animation. Exiting fullscreen returns to the 16:3 panorama.
 Play and Stop are above the animation on the portfolio page. In fullscreen, the controls fade during playback. Move the mouse or tap to reveal them. The controls stay visible when you pause or stop. Drag the animation to pan the view.
 
+## Site scripts
+
+| Script | Purpose |
+| --- | --- |
+| [`player.js`](player.js) | Cue selection, playback, and timeline |
+| [`renderer.js`](renderer.js) | WebGL 2 shader loading and rendering |
+| [`stage-controls.js`](stage-controls.js) | Fullscreen, panning, and control visibility |
+| [`gallery.js`](gallery.js) | Photo and YouTube gallery |
+
 ## Shader source
 
 - `shaders/ink-dream.frag`, `shaders/ink-brush.frag`, and `shaders/ink-radial.frag` contain the ink shaders from the [TD ImageFX Library](https://github.com/wenjunii/td-imagefx-library).
@@ -44,7 +53,9 @@ Run `python -m http.server 8000` from the repository root and open `http://local
 
 ## GitHub Pages
 
-The site publishes directly from the `main` branch at `/`. The HTML, shaders, and settings are served as static files. Visiting the site requires no build or TouchDesigner installation.
+Merge a pull request into `main` to publish the site from the repository root. The HTML, shaders, and settings are served as static files. Visiting the site requires no build or TouchDesigner installation. [Deployment status](https://github.com/wenjunii/animation-portfolio/actions)
+
+For playback script or shader updates, use a new matching `?v=` value for the player in `index.html` and the renderer import in `player.js`. Cue settings and fullscreen controls use the player’s version, and shader files use the renderer’s version. When the gallery script or stylesheet changes, update its version in `index.html`.
 
 ## License
 

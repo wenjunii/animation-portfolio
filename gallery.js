@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+
 const galleryUrl = new URL('./media/gallery.json', import.meta.url);
 const photoTemplate = document.querySelector('#media-photo-card');
 const videoTemplate = document.querySelector('#media-video-card');
